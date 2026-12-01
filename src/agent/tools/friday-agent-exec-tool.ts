@@ -578,7 +578,10 @@ function collectAwkPathArgs(
 
 function collectSedScriptPathArgs(script: string): string[] {
   const operands: string[] = [];
-  const commandRe = /(?:^|[;\n])\s*(?:(?:\/(?:\\.|[^/])+\/|[0-9,$!{}\s]+)\s*)*[rwe]\s*([^;\n]+)/gu;
+  // Each address token must be maximal (no `\s` in the class, negative lookahead after the
+  // run, no `\\` in the plain-char branch) so the repeated group splits the input exactly one
+  // way. Overlapping alternatives here backtrack exponentially on a long line number.
+  const commandRe = /(?:^|[;\n])\s*(?:(?:\/(?:\\.|[^/\\])+\/|[0-9,$!{}]+(?![0-9,$!{}]))\s*)*[rwe]\s*([^;\n]+)/gu;
   for (const match of script.matchAll(commandRe)) {
     const value = match[1]?.trim();
     if (value) {
