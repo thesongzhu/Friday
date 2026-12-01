@@ -960,6 +960,25 @@ describe("FridayAgentExecTool", () => {
       }
     });
 
+    it("scans long sed line-number addresses without catastrophic backtracking", async () => {
+      const insideInput = path.join(tmpRoot, "inside-sed-long-address-input.txt");
+      fs.writeFileSync(insideInput, "inside sed input");
+      const secureTool = createFridayAgentExecTool({
+        defaultWorkdir: tmpRoot,
+        workspaceRoot: tmpRoot,
+        allowShell: false,
+      });
+
+      const startedAt = Date.now();
+      const result = await secureTool.execute(
+        { command: `sed -n ${"1".repeat(64)}p inside-sed-long-address-input.txt` },
+        signal(),
+      );
+
+      expect(Date.now() - startedAt).toBeLessThan(5_000);
+      expect(result.content).not.toContain("outside the allowed workspace root");
+    });
+
     it("rejects sed regex-address read commands outside workspace root", async () => {
       const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "friday-exec-outside-"));
       const outsideFile = path.join(outsideDir, "outside.txt");
